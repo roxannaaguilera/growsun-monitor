@@ -25,3 +25,27 @@ class HourlyWeatherRecord(BaseModel):
     # Soil moisture in the first centimeter, as a fraction
     # of volume: 0 = completely dry, 1 = completely saturated.
     soil_moisture: float = Field(ge=0.0, le=1.0)
+
+class AnalysisResult(BaseModel):
+    """Output of the scientific model. All numbers come from here.
+
+    The LLM never calculates; it only explains these results.
+    """
+
+    # Which crop and its FAO-56 coefficient.
+    crop_type: str
+    kc_factor: float
+    # Water balance over the decision horizon (72 hours).
+    total_et0_mm: float
+    crop_water_need_mm: float
+    effective_rain_mm: float
+    net_deficit_mm: float
+    net_deficit_m3: float
+    pump_hours: float
+    # Best solar window to pump. None if no irrigation is needed.
+    optimal_window_start: str | None
+    optimal_window_end: str | None
+    # Frost alert and temperature extremes.
+    frost_alert: bool
+    min_temp_c: float
+    max_temp_c: float    
