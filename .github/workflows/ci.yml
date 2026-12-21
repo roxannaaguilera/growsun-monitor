@@ -1,0 +1,29 @@
+# CI: run the tests automatically on every push and pull request.
+name: CI
+
+# When does it run?
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    # GitHub gives us a fresh Linux machine for each run.
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Download our repository into that machine.
+      - uses: actions/checkout@v4
+
+      # 2. Install Python 3.13.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # 3. Install the project libraries, exact versions.
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # 4. Run the tests. If one fails, the whole run fails
+      #    and GitHub shows a red X on the commit.
+      - name: Run tests
+        run: pytest -v
