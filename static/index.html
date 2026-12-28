@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>GrowSun Monitor</title>
+  <!-- Chart.js draws the charts; loaded from a public CDN. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; background: #0b1026; color: #f5f7fa; }
+    .card { background: #131834; border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
+    h1 { margin-bottom: 0.25rem; }
+    #recommendation { font-size: 1.1rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>GrowSun Monitor</h1>
+  <p>Solar irrigation copilot — Alcalá de Henares</p>
+
+  <div class="card">
+    <h2>Recommendation</h2>
+    <!-- The LLM explanation will appear here. -->
+    <p id="recommendation">Loading...</p>
+    <!-- The deterministic numbers will appear here. -->
+    <p id="numbers"></p>
+  </div>
+
+  <div class="card">
+    <h2>Next 7 days</h2>
+    <!-- Chart.js draws radiation, rain and soil moisture here. -->
+    <canvas id="chart" height="120"></canvas>
+  </div>
+
+  <script>
+    // Ask our own API for the recommendation.
+    async function loadRecommendation() {
+      const response = await fetch("/recommend?language=en");
+      const data = await response.json();
+      document.getElementById("recommendation").textContent = data.recommendation;
+      const a = data.analysis;
+      document.getElementById("numbers").textContent =
+        `Deficit: ${a.net_deficit_mm} mm (${a.net_deficit_m3} m3) · ` +
+        `Pump: ${a.pump_hours} h · Window: ${a.optimal_window_start ?? "none"} · ` +
+        `Frost alert: ${a.frost_alert ? "YES" : "no"}`;
+    }
+
+    // Ask our own API for the 168 hourly records and chart them.
+    async function loadChart() {
+      const response = await fetch("/forecast");
+      const records = await response.json();
+      new Chart(document.getElementById("chart"), {
+        type: "line",
+        data: {
+          labels: records.map(r => r.timestamp),
+          datasets: [
+            { label: "Solar radiation W/m2", data: records.map(r => r.solar_radiation_wm2), borderColor: "#f5c542", pointRadius: 0 },
+            { label: "Rain mm", data: records.map(r => r.precipitation_mm), borderColor: "#4da3ff", pointRadius: 0 },
+            { label: "Soil moisture", data: records.map(r => r.soil_moisture), borderColor: "#3ddc84", pointRadius: 0, yAxisID: "y1" },
+          ],
+        },
+        options: {
+          scales: {
+            x: { ticks: { maxTicksLimit: 14, color: "#f5f7fa" } },
+            y: { ticks: { color: "#f5f7fa" } },
+            y1: { position: "right", min: 0, max: 1, ticks: { color: "#3ddc84" } },
+          },
+        },
+      });
+    }
+
+    loadRecommendation();
+    loadChart();
+  </script>
+</body>
+</html>

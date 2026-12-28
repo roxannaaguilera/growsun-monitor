@@ -8,6 +8,7 @@ from src.ingestion.weather import fetch_weather
 from src.schemas import AnalysisResult
 from src.llm.explainer import explain
 from src.rag.answer import answer_question
+from fastapi.responses import FileResponse
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -17,6 +18,22 @@ app = FastAPI(
     description="Predictive solar irrigation copilot",
     version="0.1.0",
 )
+
+@app.get("/forecast")
+def forecast(
+    latitude: float = 40.4818,
+    longitude: float = -3.3643,
+) -> list[dict]:
+    """Return the 7-day hourly forecast for the dashboard charts.
+
+    The dashboard draws radiation, rain and soil moisture
+    from these 168 records.
+    """
+    # Reuse the same ingestion the analysis uses.
+    records = fetch_weather(latitude=latitude, longitude=longitude)
+    # model_dump() converts each Pydantic record into a plain
+    # dictionary, which FastAPI sends as JSON.
+    return [record.model_dump() for record in records]
 
 @app.get("/ask")
 def ask(question: str, language: str = "es") -> dict:
@@ -63,3 +80,9 @@ def analyze_location(
     except ValueError as error:
         # Bad input (unknown crop) is the client's fault: 400.
         raise HTTPException(status_code=400, detail=str(error))
+
+@app.get("/")
+def dashboard() -> FileResponse:
+    """Return the dashboard HTML page."""
+    return FileResponse("static/index.html")
+    
