@@ -27,3 +27,13 @@ jobs:
       #    and GitHub shows a red X on the commit.
       - name: Run tests
         run: pytest -v
+
+  build-image:
+    # CD: this job runs ONLY if the test job passed.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Build the Docker image exactly as a server would.
+      - name: Build Docker image
+        run: docker build -t growsun-monitor .
