@@ -7,6 +7,7 @@ from src.core.water_balance import analyze
 from src.ingestion.weather import fetch_weather
 from src.schemas import AnalysisResult
 from src.llm.explainer import explain
+from src.rag.answer import answer_question
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -16,6 +17,11 @@ app = FastAPI(
     description="Predictive solar irrigation copilot",
     version="0.1.0",
 )
+
+@app.get("/ask")
+def ask(question: str, language: str = "es") -> dict:
+    """Answer a question from the technical documents (RAG)."""
+    return answer_question(question, language=language)
 
 @app.get("/recommend")
 def recommend(
