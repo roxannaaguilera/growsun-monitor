@@ -1,21 +1,58 @@
-# Services for local development.
-# Today: PostgreSQL. Later: the API and the dashboard join here.
+# GrowSun Monitor: full product stack in one command.
+# A farm customer runs: docker compose up
+# No Ollama installation, no DNS tricks, no host configuration.
+
 services:
-  db:
-    # Official PostgreSQL 16 image.
-    image: postgres:16
-    container_name: growsun-db
-    # Credentials come from the .env file, never hard-coded here.
+  app:
+    # Build the app image from our Dockerfile.
+    build: .
+    ports:
+      # Customer opens http://localhost:8000
+      - "8000:8000"
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    # Host port 5432 -> container port 5432.
+      # Inside the Compose network, services find each other
+      # by name. "ollama" and "db" are container names,
+      # resolved by Docker's internal DNS.
+      OLLAMA_BASE_URL: http://ollama:11434
+      # Same credentials and driver as your .env;
+      # only the host changes: localhost -> db.
+      DATABASE_URL: postgresql+psycopg://growsun:growsun_dev_password@db:5432/growsun
+    depends_on:
+      - ollama
+      - db
+
+  ollama:
+    # Official Ollama image: the local LLM server.
+    image: ollama/ollama:latest
+    volumes:
+      # Models live in a volume: downloaded once,
+      # then the system works fully offline.
+      - ollama-models:/root/.ollama
+    # On start, serve the API and pull the models we need.
+    # The pull happens only the first time; later starts
+    # find the models already in the volume.
+    entrypoint: >
+      sh -c "ollama serve &
+      sleep 5 &&
+      ollama pull llama3.2:3b &&
+      ollama pull nomic-embed-text &&
+      wait"
+
+  db:
+    image: postgres:16
+
+    
+    environment:
+      POSTGRES_USER: growsun
+      POSTGRES_PASSWORD: growsun_dev_password
+      POSTGRES_DB: growsun
+    volumes:
+      # Farm data survives restarts and updates.
+      - growsun-data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
-    # Named volume: data survives when the container stops.
-    volumes:
-      - growsun-data:/var/lib/postgresql/data
+
 
 volumes:
+  ollama-models:
   growsun-data:
