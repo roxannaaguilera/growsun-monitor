@@ -21,9 +21,12 @@ class WeatherRecordRow(Base):
     latitude: Mapped[float] = mapped_column(Float, index=True)
     longitude: Mapped[float] = mapped_column(Float, index=True)
     # The hour this record describes, local time of the parcel.
-    # Left side: Python type (datetime).
-    # Right side: database type (DateTime).
     timestamp: Mapped[datetime] = mapped_column(DateTime, index=True)
+    # When we downloaded this forecast from Open-Meteo.
+    # This is how the product knows the age of its data
+    # and can say honestly: "last update was X hours ago".
+    # Nullable: old rows created before this column have no value.
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # The measured/forecast values, same as our data contract.
     temperature_c: Mapped[float] = mapped_column(Float)
     precipitation_mm: Mapped[float] = mapped_column(Float)
